@@ -195,7 +195,13 @@ const copyClipToCache = async (
   cacheDir: string,
 ): Promise<{ videoId: string; newPath: string }> => {
   const videoId = `vid-${uuid().substring(0, 8)}`;
-  const newPath = path.join(cacheDir, videoId);
+  const resolvedBase = path.resolve(cacheDir);
+  const resolvedTarget = path.resolve(resolvedBase, videoId);
+  const relativePath = path.relative(resolvedBase, resolvedTarget);
+  if (relativePath.startsWith('..') || path.isAbsolute(relativePath)) {
+    throw new Error('Invalid path');
+  }
+  const newPath = resolvedTarget;
   const isUrl = isNetUrl(clipPath);
 
   if (isUrl) {
