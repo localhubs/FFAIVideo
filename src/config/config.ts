@@ -180,9 +180,11 @@ const createOutputConfig = (config: VideoConfig): VideoConfig => {
   config.taskId = taskId;
   if (isFilePath(config.output)) {
     const dir = path.dirname(config.output);
+    if (dir.includes('..') || path.isAbsolute(dir)) throw new Error('Invalid output path.');
     config.cacheDir = path.join(dir, taskId, 'cache_files');
     config.output = config.output;
   } else {
+    if (config.output.includes('..') || path.isAbsolute(config.output)) throw new Error('Invalid output path.');
     const dir = path.join(config.output, taskId);
     config.cacheDir = path.join(dir, 'cache_files');
     config.output = path.join(dir, `final.mp4`);
