@@ -20,10 +20,31 @@ const getAxiosConfig = (site: MaterialSite) => {
   return axiosConfig;
 };
 
+function validateUrl(inputUrl: string): string {
+  try {
+    // Minimal path validation
+    if (inputUrl.includes('/../') || /\/%2e%2e\//i.test(inputUrl)) {
+      throw new Error('Invalid path');
+    }
+    
+    const url = new URL(inputUrl);
+    
+    // Protocol check
+    if (!['http:', 'https:'].includes(url.protocol)) {
+      throw new Error('Invalid protocol');
+    }
+    
+    return url.href;
+  } catch {
+    throw new Error('Invalid URL');
+  }
+}
+
 const httpGet = async (queryUrl: string, options = {}, site: MaterialSite) => {
   const axiosConfig = getAxiosConfig(site);
   try {
-    const r = await axios.get(queryUrl, { ...axiosConfig, ...options });
+    const validatedUrl = validateUrl(queryUrl);
+    const r = await axios.get(validatedUrl, { ...axiosConfig, ...options });
     if (r.status === 200 && r.data) {
       return r.data;
     }
