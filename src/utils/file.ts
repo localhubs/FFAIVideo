@@ -28,9 +28,14 @@ const copyLocalFile = async (targetPath: string, cacheDir: string) => {
   try {
     await fs.ensureDir(cacheDir);
     const videoId = `vid-${md5(Math.random().toString())}`;
-    const videoPath = path.join(cacheDir, `${videoId}.mp4`);
-    await fs.copy(targetPath, videoPath);
-    return videoPath;
+    const base = path.resolve(cacheDir);
+    const target = path.resolve(base, `${videoId}.mp4`);
+    const relative = path.relative(base, target);
+    if (relative.startsWith('..') || path.isAbsolute(relative)) {
+      return null;
+    }
+    await fs.copy(targetPath, target);
+    return target;
   } catch (err) {
     return null;
   }
