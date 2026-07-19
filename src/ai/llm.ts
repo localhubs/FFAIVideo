@@ -12,6 +12,30 @@ import {
 import { VideoConfig, LLMConfig } from '../config/config';
 import { Logger } from '../utils/log';
 
+function buildValidatedUrl(baseUrl: string): string {
+  try {
+    // Minimal path validation
+    if (baseUrl.includes('/../') || /\/%2e%2e\//i.test(baseUrl)) {
+      throw new Error('Invalid path');
+    }
+    
+    const url = new URL(baseUrl);
+    
+    // Protocol + host checks
+    const allowedDomains = ['example.com']; // add your allowed domains here
+    if (!allowedDomains.includes(url.hostname)) {
+      throw new Error('Invalid host');
+    }
+    if (!['http:', 'https:'].includes(url.protocol)) {
+      throw new Error('Invalid protocol');
+    }
+    
+    return url.href;
+  } catch {
+    throw new Error('Invalid URL');
+  }
+}
+
 const getLLMConfig = (config: VideoConfig): LLMConfig => {
   const provider = config.provider!.toLowerCase();
   let llmConfig: LLMConfig = { ...config.default };
@@ -161,8 +185,9 @@ const callAIInterface = async (
   if (provider === 'custom') {
     try {
       const data = { message: prompt, ...llmConfig.data };
+      const validatedUrl = buildValidatedUrl(llmConfig.baseUrl ?? '');
       const response = await axios.post(
-        llmConfig.baseUrl ?? '',
+        validatedUrl,
         data,
         llmConfig.requestConfig,
       );
